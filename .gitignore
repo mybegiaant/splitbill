@@ -1,0 +1,30 @@
+# File environment & konfigurasi lokal (jangan di-commit)
+.env
+.env.*
+!.env.example
+config.local.php
+*.local.php
+
+# Log dan file sementara
+*.log
+logs/
+tmp/
+*.tmp
+*.bak
+*.cache
+
+# Editor / IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Sistem operasi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dump / arsip database lokal
+database/*.dump
+database/*.sql.gz
+database/*.zip

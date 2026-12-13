@@ -179,7 +179,12 @@ Jangan mengklaim proses push berhasil sebelum benar-benar terverifikasi. Jika me
   - Ditambahkan `.gitignore` untuk mencegah file sensitif/lokal ikut diunggah, dan dilakukan pemeriksaan kredensial pada source code.
   - Proyek diinisialisasi sebagai repository Git, di-commit, dan dipush ke repository GitHub `splitbill` pada branch `main` (setelah autentikasi GitHub tersedia).
   - Verifikasi akhir dilakukan terhadap ketersediaan file di GitHub serta keterbacaan README.
-- **Catatan:** Status push dan tautan repository diisi/diperbarui setelah proses publikasi benar-benar terverifikasi.
+- **Status publikasi:** Push ke GitHub berhasil dan terverifikasi pada 13 Desember 2026.
+  - Repository: https://github.com/mybegiaant/splitbill
+  - Branch: `main`
+  - Commit rilis awal: `a715c1e` — "feat: rilis awal SplitBill dengan dokumentasi lengkap"
+  - Seluruh 18 file (source code, SQL, README, prompt history, dan DOCX screenshot) tersedia di repository.
+  - README, prompt history, file SQL, dan `Screenshot UI SplitBill.docx` dapat diakses serta diunduh dari GitHub; hash DOCX lokal dan remote identik.
 
 ---
 

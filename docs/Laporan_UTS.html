@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <title>Laporan UTS Pengujian Perangkat Lunak - SplitBill</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 18mm 16mm;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            color: #1f2937;
+        }
+
+        h1, h2, h3 {
+            color: #111827;
+            margin-top: 16pt;
+            margin-bottom: 8pt;
+        }
+
+        h1 {
+            font-size: 20pt;
+        }
+
+        h2 {
+            font-size: 15pt;
+            border-bottom: 1px solid #9ca3af;
+            padding-bottom: 4pt;
+        }
+
+        h3 {
+            font-size: 12pt;
+        }
+
+        p {
+            margin: 0 0 8pt 0;
+            text-align: justify;
+        }
+
+        .cover {
+            text-align: center;
+            padding-top: 55mm;
+            break-after: page;
+        }
+
+        .cover h1 {
+            font-size: 26pt;
+            margin-bottom: 14pt;
+        }
+
+        .cover h2 {
+            font-size: 16pt;
+            border: 0;
+            padding: 0;
+            margin-top: 0;
+        }
+
+        .cover .meta {
+            margin-top: 40mm;
+            line-height: 1.9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10pt 0 14pt 0;
+            font-size: 9.5pt;
+        }
+
+        th, td {
+            border: 1px solid #6b7280;
+            padding: 6pt;
+            vertical-align: top;
+        }
+
+        th {
+            background: #e5e7eb;
+            text-align: center;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        figure {
+            margin: 10pt 0 14pt 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+            text-align: center;
+        }
+
+        figure img {
+            max-width: 100%;
+            max-height: 165mm;
+            border: 1px solid #9ca3af;
+        }
+
+        figcaption {
+            margin-top: 5pt;
+            font-size: 9pt;
+            color: #374151;
+        }
+
+        .info {
+            background: #f3f4f6;
+            border-left: 4px solid #374151;
+            padding: 8pt 10pt;
+            margin: 10pt 0;
+        }
+
+        ul, ol {
+            margin-top: 4pt;
+            margin-bottom: 10pt;
+        }
+
+        .small {
+            font-size: 9pt;
+        }
+
+        .new-page {
+            break-before: page;
+        }
+    </style>
+</head>
+<body>
+    <section class="cover">
+        <h1>LAPORAN UTS PENGUJIAN PERANGKAT LUNAK</h1>
+        <h2>Pengujian Boundary Value Analysis pada Aplikasi SplitBill</h2>
+        <div class="meta">
+            <p><strong>Nama:</strong> Moh. Rahmansyah Tilolango</p>
+            <p><strong>NIM:</strong> 531424078</p>
+            <p><strong>Kelas:</strong> D</p>
+            <p><strong>Repository:</strong> https://github.com/mybegiaant/splitbill</p>
+            <p><strong>Tanggal:</strong> 17 Desember 2026</p>
+        </div>
+    </section>
+
+    <h2>BAB 1 — IDENTITAS DAN APLIKASI</h2>
+
+    <h3>1.1 Identitas Penyusun</h3>
+    <p>Nama: Moh. Rahmansyah Tilolango. NIM: 531424078. Kelas: D.</p>
+
+    <h3>1.2 Nama Aplikasi</h3>
+    <p>SplitBill.</p>
+
+    <h3>1.3 Deskripsi Singkat Aplikasi</h3>
+    <p>SplitBill adalah aplikasi web untuk membagi tagihan makanan, minuman, atau pengeluaran bersama. Pengguna menambahkan anggota, mencatat item pesanan beserta harga dan jumlah, menentukan anggota yang mengonsumsi setiap item, lalu aplikasi menghitung bagian setiap orang termasuk pajak dan biaya layanan secara proporsional. Aplikasi dibangun dengan PHP native, PDO/MySQL, HTML, CSS, JavaScript, dan Bootstrap 5. Tagline aplikasi adalah “Split the bill, not the friendship.”</p>
+
+    <h3>1.4 Tautan Repository GitHub</h3>
+    <p>https://github.com/mybegiaant/splitbill</p>
+    <p class="small">Seluruh berkas pendukung laporan, termasuk screenshot, skrip pengujian, dan lampiran sesi chat, disimpan di repository tersebut.</p>
+
+    <h2>BAB 2 — FITUR DAN ATURAN BATAS</h2>
+
+    <h3>2.1 Fitur yang Tersedia</h3>
+    <ol>
+        <li><strong>Pengelolaan anggota dan item pesanan.</strong> Pengguna dapat menambah dan menghapus anggota, menambah item, mengisi nama, harga, jumlah, serta melihat ringkasan subtotal dan perkiraan total secara langsung di halaman formulir.</li>
+        <li><strong>Pembagian tagihan proporsional.</strong> Setiap item dapat dibagi ke satu atau beberapa anggota. Pajak dan biaya layanan dialokasikan berdasarkan subtotal masing-masing anggota dengan metode <em>largest remainder</em> agar total pembayaran sama persis dengan total tagihan.</li>
+        <li><strong>Hasil tersimpan dan siap dibagikan.</strong> Setiap perhitungan disimpan dengan kode sesi unik, dapat dibuka kembali melalui <code>result.php?code=...</code>, dapat dihitung ulang, dan dapat disalin sebagai teks rincian untuk dibagikan.</li>
+    </ol>
+
+    <h3>2.2 Fitur yang Dipilih untuk Pengujian</h3>
+    <p>Fitur yang dipilih adalah <strong>Item pesanan</strong> pada halaman <code>split.php</code>, khususnya kolom <strong>Jumlah</strong>. Fitur ini sesuai untuk Boundary Value Analysis karena aturan batasnya dinyatakan secara eksplisit pada antarmuka, yaitu <code>min="1" max="9999"</code>, dan nilainya dapat diubah satu per satu melalui browser.</p>
+
+    <h3>2.3 Aturan Validasi dan Nilai Batas</h3>
+    <p>Kolom Jumlah harus berupa bilangan bulat antara 1 dan 9999. Batas atas 9999 dipilih sebagai titik uji. Tiga nilai yang digunakan adalah:</p>
+    <ul>
+        <li>Boundary - 1: 9998.</li>
+        <li>Boundary: 9999.</li>
+        <li>Boundary + 1: 10000.</li>
+    </ul>
+    <p>Validasi diterapkan di dua lapis. Sisi klien pada <code>assets/js/split.js</code> menampilkan pesan kesalahan di formulir sebelum pengiriman. Sisi server pada <code>process.php</code> memeriksa kembali nilai dan menolak jumlah lebih dari 9999 apabila permintaan dikirim tanpa validasi klien.</p>
+
+    <h3>2.4 Alasan Pemilihan Batas</h3>
+    <p>Batas jumlah item relevan dengan domain aplikasi karena kuantitas memengaruhi subtotal, pajak, biaya layanan, dan pembayaran tiap anggota. Batas ini mudah diverifikasi melalui antarmuka, pembeda antar kasus hanya satu kolom, dan responsnya jelas: dua nilai pertama diterima sedangkan nilai ketiga ditolak. Hal ini memenuhi prinsip BVA untuk batas atas rentang input.</p>
+
+    <h2>BAB 3 — TABEL KASUS UJI</h2>
+    <p>Seluruh input lain dipertahankan sama: anggota Andi, Budi, Citra; item “Kopi Susu”; harga Rp 10.000; ketiga anggota ikut mengonsumsi; pajak 0%; biaya layanan 0%.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>ID pengujian</th>
+                <th>Nilai input</th>
+                <th>Hasil yang diharapkan</th>
+                <th>Hasil aktual</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="center">TC-01</td>
+                <td class="center">9998</td>
+                <td>Diterima. Total Rp 99.980.000. Andi Rp 33.326.667, Budi Rp 33.326.667, Citra Rp 33.326.666.</td>
+                <td>Diterima. Total Rp 99.980.000. Andi Rp 33.326.667, Budi Rp 33.326.667, Citra Rp 33.326.666. Kode sesi C6U63PTR.</td>
+                <td class="center">PASS</td>
+            </tr>
+            <tr>
+                <td class="center">TC-02</td>
+                <td class="center">9999</td>
+                <td>Diterima. Total Rp 99.990.000. Masing-masing anggota Rp 33.330.000.</td>
+                <td>Diterima. Total Rp 99.990.000. Ketiga anggota masing-masing Rp 33.330.000. Kode sesi PARDKT43.</td>
+                <td class="center">PASS</td>
+            </tr>
+            <tr>
+                <td class="center">TC-03</td>
+                <td class="center">10000</td>
+                <td>Ditolak. Pesan “Jumlah item \"Kopi Susu\" maksimal 9999.” dan tidak ada halaman hasil.</td>
+                <td>Ditolak. Aplikasi tetap di <code>split.php</code> dan menampilkan pesan “Periksa kembali Jumlah item \"Kopi Susu\" maksimal 9999.”.</td>
+                <td class="center">PASS</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 class="new-page">BAB 4 — BUKTI DAN KESIMPULAN</h2>
+
+    <h3>4.1 Bukti Pengujian</h3>
+
+    <p><strong>Gambar 1 — TC-01, input sebelum pengiriman.</strong> Menampilkan jumlah 9998 dengan seluruh input lain sesuai data tetap.</p>
+    <figure>
+        <img src="bukti/TC-01_input.png" alt="Input TC-01 dengan jumlah 9998">
+        <figcaption>Gambar 1. Bukti input TC-01 (Boundary - 1).</figcaption>
+    </figure>
+
+    <p><strong>Gambar 2 — TC-01, respons aplikasi.</strong> Menampilkan halaman hasil dengan total Rp 99.980.000, rincian x9998, dan kode sesi C6U63PTR.</p>
+    <figure>
+        <img src="bukti/TC-01_hasil.png" alt="Hasil TC-01 dengan total Rp 99.980.000">
+        <figcaption>Gambar 2. Bukti respons TC-01 (Boundary - 1).</figcaption>
+    </figure>
+
+    <p><strong>Gambar 3 — TC-02, input sebelum pengiriman.</strong> Menampilkan jumlah 9999; tidak ada input lain yang diubah.</p>
+    <figure>
+        <img src="bukti/TC-02_input.png" alt="Input TC-02 dengan jumlah 9999">
+        <figcaption>Gambar 3. Bukti input TC-02 (Boundary).</figcaption>
+    </figure>
+
+    <p><strong>Gambar 4 — TC-02, respons aplikasi.</strong> Menampilkan total Rp 99.990.000 dan bagian masing-masing anggota Rp 33.330.000.</p>
+    <figure>
+        <img src="bukti/TC-02_hasil.png" alt="Hasil TC-02 dengan total Rp 99.990.000">
+        <figcaption>Gambar 4. Bukti respons TC-02 (Boundary).</figcaption>
+    </figure>
+
+    <p><strong>Gambar 5 — TC-03, input sebelum pengiriman.</strong> Menampilkan jumlah 10000 dengan seluruh input lain sama.</p>
+    <figure>
+        <img src="bukti/TC-03_input.png" alt="Input TC-03 dengan jumlah 10000">
+        <figcaption>Gambar 5. Bukti input TC-03 (Boundary + 1).</figcaption>
+    </figure>
+
+    <p><strong>Gambar 6 — TC-03, respons aplikasi.</strong> Menampilkan pesan kesalahan batas maksimal 9999 sementara nilai 10000 masih terlihat pada kolom Jumlah.</p>
+    <figure>
+        <img src="bukti/TC-03_respons.png" alt="Respons TC-03 berupa pesan kesalahan batas">
+        <figcaption>Gambar 6. Bukti respons TC-03 (Boundary + 1).</figcaption>
+    </figure>
+
+    <h3>4.2 Penjelasan Hasil Pengujian</h3>
+    <p>Eksekusi dilakukan langsung melalui antarmuka aplikasi menggunakan browser. TC-01 dan TC-02 menghasilkan halaman hasil dan perhitungan sesuai ekspektasi. Pembulatan pada TC-01 mengikuti aturan aplikasi: sisa dua rupiah dibagikan berurutan kepada Andi dan Budi sehingga jumlah ketiga bagian tetap Rp 99.980.000. TC-03 tidak menghasilkan halaman hasil; aplikasi menampilkan pesan bahwa jumlah maksimal adalah 9999. Seluruh halaman yang dimuat mengembalikan HTTP 200 dan tidak ada kesalahan JavaScript yang tercatat.</p>
+
+    <h3>4.3 Kesimpulan</h3>
+    <p>Ketiga kasus uji berstatus PASS. Fitur kolom Jumlah pada fitur Item pesanan telah memenuhi aturan batas yang ditetapkan: nilai 9998 dan 9999 diterima, sedangkan nilai 10000 ditolak. Validasi klien dan validasi server bekerja konsisten, sehingga fitur dinyatakan memenuhi aturan batas untuk pengujian Boundary Value Analysis.</p>
+
+    <h3>4.4 Lampiran</h3>
+    <p>Lampiran sesi chat LLM tersedia dalam dua berkas, yaitu <code>docs/PROMPT_HISTORY.md</code> untuk sesi pengembangan dan publikasi awal serta <code>docs/Lampiran_Chat_LLM.md</code> untuk sesi lanjutan pengujian BVA. Data eksekusi mentah tersedia dalam <code>docs/bukti/hasil_eksekusi.json</code>, sedangkan skrip untuk mengulang pengujian tersedia dalam <code>tests/bva_ui_test.js</code>.</p>
+</body>
+</html>

@@ -4,7 +4,7 @@ SplitBill adalah aplikasi web untuk membagi tagihan makanan, minuman, atau penge
 
 Tagline: **Split the bill, not the friendship.**
 
-**Repositori GitHub:** https://github.com/mybegiaant/splitbill
+Repository GitHub: https://github.com/mybegiaant/splitbill
 
 ---
 
@@ -58,11 +58,21 @@ splitbill/
 ├── database/
 │   └── splitbill.sql            # Skema database + data contoh DEMO1234
 ├── docs/
-│   └── PROMPT_HISTORY.md        # Riwayat prompt & bukti penggunaan LLM
-├── Screenshot UI SplitBill.docx # Dokumentasi screenshot antarmuka (Word)
-├── .gitignore                   # Pengecualian file lokal/sensitif
+│   ├── PROMPT_HISTORY.md        # Riwayat prompt pengembangan awal
+│   ├── BVA_Skenario_Uji.md      # Perancangan kasus uji BVA
+│   ├── Hasil_Eksekusi_BVA.md    # Hasil aktual eksekusi
+│   ├── Laporan_UTS.html         # Sumber laporan UTS
+│   ├── Laporan_UTS.pdf          # Laporan UTS
+│   ├── Lampiran_Chat_LLM.md     # Lampiran sesi lanjutan pengujian BVA
+│   └── bukti/                   # Screenshot dan hasil eksekusi JSON
+├── tests/
+│   ├── bva_ui_test.js           # Automasi pengujian melalui antarmuka
+│   ├── generate_report_pdf.js   # Konversi laporan HTML ke PDF
+│   └── package.json
 └── README.md
 ```
+
+File `Screenshot UI SplitBill.docx` berisi dokumentasi screenshot tampilan antarmuka aplikasi dari sesi pengembangan awal. File tersebut dapat dibuka dengan Microsoft Word atau LibreOffice Writer.
 
 ---
 
@@ -179,7 +189,7 @@ Dengan metode ini, **jumlah pembayaran semua anggota selalu sama persis dengan t
 - Minimal 1 anggota dan 1 item.
 - Nama anggota maksimal 60 karakter, nama item maksimal 100 karakter.
 - Harga harus lebih dari 0 dan maksimal Rp 999.999.999.
-- Kuantitas minimal 1 dan maksimal 9999.
+- Kuantitas minimal 1 dan maksimal 9999 (validasi ditampilkan di formulir dan diperiksa ulang di server).
 - Setiap item wajib memiliki minimal 1 anggota.
 - Pajak dan biaya layanan harus 0-100 persen.
 - Maksimal 100 anggota dan 200 item per sesi.
@@ -208,39 +218,33 @@ Dengan metode ini, **jumlah pembayaran semua anggota selalu sama persis dengan t
 
 ---
 
-## 11. Dokumentasi Pendukung
+## 11. Pengujian Boundary Value Analysis (BVA)
 
-Selain source code, folder proyek ini menyertakan beberapa file pendukung untuk kebutuhan pengujian, dokumentasi, dan asesmen:
+Dokumentasi lengkap tersedia di:
 
-| File / Folder | Fungsi |
-| --- | --- |
-| `docs/PROMPT_HISTORY.md` | Mendokumentasikan seluruh riwayat prompt pengembangan aplikasi, tujuan tiap prompt, dan ringkasan hasilnya. Digunakan sebagai bukti penggunaan LLM. |
-| `Screenshot UI SplitBill.docx` | Dokumen Word berisi screenshot tampilan antarmuka aplikasi (landing page desktop, form pembagian tagihan, halaman hasil, dan landing page mobile). |
-| `database/splitbill.sql` | Skema database MySQL sekaligus data contoh sesi `DEMO1234` yang siap diimpor. |
-| `README.md` | Panduan instalasi, struktur proyek, alur penggunaan, penjelasan perhitungan, dan troubleshooting. |
-| `.gitignore` | Mencegah file lokal/sensitif (mis. `.env`, `config.local.php`, log) ikut masuk ke repository. |
+- `docs/BVA_Skenario_Uji.md` — aturan batas dan ekspektasi sebelum eksekusi.
+- `docs/Hasil_Eksekusi_BVA.md` — hasil aktual, status PASS/FAIL, dan kode sesi.
+- `docs/Laporan_UTS.pdf` — laporan UTS dalam bahasa Indonesia.
+- `docs/Lampiran_Chat_LLM.md` — lampiran sesi chat LLM.
+- `docs/bukti/` — screenshot setiap kasus uji dan data eksekusi JSON.
 
-### Tentang file Screenshot UI SplitBill.docx
+Aturan yang diuji adalah batas atas **jumlah item per baris**, yaitu 9999. Tiga nilai yang diuji adalah 9998, 9999, dan 10000. Seluruh input lain disamakan: anggota Andi/Budi/Citra, item `Kopi Susu`, harga Rp 10.000, ketiga anggota ikut mengonsumsi, pajak 0%, dan biaya layanan 0%.
 
-File **Screenshot UI SplitBill.docx** berada langsung di folder utama proyek (selevel `README.md`). File ini berisi dokumentasi visual antarmuka SplitBill yang diambil dari aplikasi yang berjalan, meliputi:
+### Menjalankan ulang pengujian antarmuka
 
-1. Landing page versi desktop.
-2. Halaman pembagian tagihan dengan data contoh.
-3. Halaman hasil pembagian tagihan beserta rincian anggota.
-4. Landing page versi mobile (tampilan responsif).
+Pastikan Apache, MySQL, dan database `splitbill` sudah berjalan, lalu:
 
-**Cara membuka file:**
+```bash
+cd tests
+npm install
+npm run test:bva
+```
 
-- **Microsoft Word:** klik dua kali file, atau buka Word lalu pilih **File > Open > Screenshot UI SplitBill.docx**.
-- **LibreOffice Writer:** klik kanan file > **Open with** > LibreOffice Writer.
-- **Google Docs:** unggah file ke Google Drive, lalu buka dengan Google Docs (format dan gambar tetap dapat dilihat).
-- **GitHub:** buka repository, klik file `Screenshot UI SplitBill.docx`, lalu gunakan tombol **Download** untuk mengunduh dan membukanya di pengolah kata.
+Skrip `tests/bva_ui_test.js` membuka browser Chrome melalui Playwright, mengisi formulir seperti pengguna, mengklik tombol **Hitung Tagihan**, menyimpan screenshot ke `docs/bukti/`, dan menulis `docs/bukti/hasil_eksekusi.json`. Jika Chrome berada di lokasi lain, tetapkan variabel lingkungan `CHROME_PATH`.
 
-Tidak diperlukan aplikasi tambahan selain pengolah kata untuk membaca dokumen ini.
+Untuk membuat ulang PDF dari sumber HTML-nya:
 
-### Catatan keamanan konfigurasi
-
-- `config.php` hanya berisi nilai default untuk pengembangan lokal (host `127.0.0.1`, user `root`, tanpa password) dan **tidak menyimpan kredensial produksi**.
-- Kredensial nyata sebaiknya diberikan melalui environment variable (`SPLITBILL_DB_*`) atau file lokal yang tidak di-commit.
-- File `.env`, `config.local.php`, dan file log sudah dikecualikan melalui `.gitignore`.
-- Sebelum publikasi, seluruh source code diperiksa untuk memastikan tidak ada password, token, API key, atau kredensial sensitif yang ikut diunggah.
+```bash
+cd tests
+node generate_report_pdf.js
+```

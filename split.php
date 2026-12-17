@@ -116,7 +116,7 @@ require __DIR__ . '/includes/header.php';
                         <span class="step-badge">2</span>
                         <div>
                             <h2>Item pesanan</h2>
-                            <p>Masukkan menu atau barang, harga, jumlah, dan siapa yang ikut menikmatinya.</p>
+                            <p>Masukkan menu atau barang, harga, jumlah (1&ndash;9999), dan siapa yang ikut menikmatinya.</p>
                         </div>
                     </div>
 

@@ -197,8 +197,8 @@
                     '</div>' +
                 '</div>' +
                 '<div class="col-6 col-md-3">' +
-                    '<label class="form-label">Jumlah</label>' +
-                    '<input type="number" class="form-control" data-field="qty" min="1" max="9999" step="1" value="1">' +
+                    '<label class="form-label">Jumlah (1&ndash;9999)</label>' +
+                    '<input type="number" class="form-control" data-field="qty" min="1" max="9999" step="1" value="1" title="Jumlah harus antara 1 dan 9999">' +
                 '</div>' +
             '</div>' +
             '<div class="item-members">' +
@@ -372,9 +372,13 @@
             }
             if (price <= 0) {
                 errors.push('Harga item ' + label + ' harus lebih dari 0.');
+            } else if (price > 999999999) {
+                errors.push('Harga item ' + label + ' maksimal Rp 999.999.999.');
             }
             if (qty < 1) {
                 errors.push('Jumlah item ' + label + ' minimal 1.');
+            } else if (qty > 9999) {
+                errors.push('Jumlah item ' + label + ' maksimal 9999.');
             }
             if (item.selected.size === 0) {
                 errors.push('Pilih minimal satu anggota untuk item ' + label + '.');

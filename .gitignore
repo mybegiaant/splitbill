@@ -28,3 +28,9 @@ desktop.ini
 database/*.dump
 database/*.sql.gz
 database/*.zip
+
+# Dependensi pengujian
+tests/node_modules/
+
+# Duplikat lokal dari dokumentasi screenshot UI
+Screenshot ui.docx

@@ -1,0 +1,48 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>Lampiran Sesi Chat LLM - White Box Testing SplitBill</title>
+<style>
+@page{size:A4;margin:18mm}
+body{font-family:Arial,sans-serif;font-size:10.5pt;color:#111;line-height:1.45}
+h1{font-size:15pt;margin:0 0 6px} .meta{color:#444;margin-bottom:14px;font-size:10pt}
+table{border-collapse:collapse;width:100%} th,td{border:1px solid #777;padding:6px 7px;vertical-align:top}
+th{background:#f2f2f2} .note{background:#fffdf0;border:1px solid #e6d98a;padding:8px;margin:10px 0;font-size:9.5pt}
+</style></head><body>
+<h1>Lampiran Sesi Chat LLM (Kronologis)</h1>
+<div class="meta">Proyek: SplitBill | Topik: White Box Testing - Basis Path Testing (compute_split) | Tanggal: 2026-12-18 | Model: opencode/big-pickle</div>
+<div class="note"><strong>Catatan redaksi:</strong> Tidak ada password, API key, atau token yang digunakan/dicantumkan dalam sesi ini. Jika kredensial diminta/ditemukan, akan disamarkan sebagai <code>[disembunyikan]</code>. Deployment InfinityFree/push GitHub yang memerlukan autentikasi diserahkan ke pengguna.</div>
+<table><thead><tr><th>No</th><th>Aktor</th><th>Prompt/Respons/Tindakan</th></tr></thead><tbody><tr><td style="width:36px">1</td><td style="width:160px">User (prompt)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">Saya ingin melanjutkan proyek aplikasi web PHP SplitBill yang sebelumnya telah dikembangkan untuk tugas UTS. Sekarang, lakukan pengujian perangkat lunak menggunakan metode White Box Testing dengan pendekatan Basis Path Testing.
+
+[Instruksi lengkap diberikan: pemeriksaan source code, identifikasi fungsi bercabang, pembuatan CFG, perhitungan Cyclomatic Complexity (E-N+2P dan D+1), penentuan jalur independen, perancangan &amp; eksekusi test case, pemeriksaan cacat/perbaikan, penyusunan laporan UAS PDF berbahasa Indonesia dengan struktur BAB 1-4, lampiran sesi chat LLM, finalisasi proyek. Batasan: jangan ubah struktur/UI/DB/fitur, jangan buat fungsi/percabangan buatan, jangan mengarang hasil, pisahkan sebelum/sesudah perbaikan jika ada cacat, minta autentikasi jika butuh GitHub/InfinityFree.]</pre></td></tr><tr><td style="width:36px">2</td><td style="width:160px">Asisten (tindakan)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">- Memeriksa struktur workspace dan status git.
+- Konfirmasi repo: https://github.com/mybegiaant/splitbill.git (branch master).
+- Membaca README.md untuk memahami konteks proyek.</pre></td></tr><tr><td style="width:36px">3</td><td style="width:160px">Asisten (pemeriksaan source code)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">- Membaca `includes/functions.php` (244 baris), `process.php` (211 baris), `includes/bill_repository.php` (196 baris), `result.php`, `split.php`, `includes/db.php`, `config.php`, `database/splitbill.sql`.
+- Mengidentifikasi fungsi dengan percabangan: `parse_percent` (if), `split_even` (if + foreach), `allocate_proportional` (if + foreach + if + foreach+if+break), `compute_split` (foreach bersarang + if majemuk + if validasi + foreach), `save_bill` (try/catch + foreach), `generate_session_code` (do-while), serta logika validasi bercabang di `process.php`.
+- Memilih fungsi paling relevan (inti perhitungan tagihan): `compute_split()` di `includes/functions.php` baris 146-242.</pre></td></tr><tr><td style="width:36px">4</td><td style="width:160px">Asisten (analisis fungsi compute_split)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">- Menentukan node/keputusan: N1 (inisialisasi), N2 (loop item), N3 (ambil data), N4 (loop member key item), N5 (key valid &amp; unik, kondisi majemuk AND), N6 (tambah participant), N7 (urutkan), N8 (item tidak valid?), N9 (continue/skip), N10 (split_even), N11 (loop shares), N12 (akumulasi share), N13 (simpan item), N14 (hitung pajak/service), N15 (alokasi proporsional), N16 (loop hasil member), N17 (hitung total member), N18 (return).
+- Predicate nodes (D): N2, N4, N5, N8, N11, N16 =&gt; D=6.
+- Edge (E): 23. Node (N): 18. Komponen (P): 1.
+- V(G)=E-N+2P = 23-18+2 = 7. Validasi V(G)=D+1 = 6+1 = 7. Konsisten.</pre></td></tr><tr><td style="width:36px">5</td><td style="width:160px">Asisten (jalur independen)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">Menetapkan 7 jalur independen (P1-P7):
+P1: tidak ada item, tidak ada anggota (N2 False, N16 False).
+P2: tidak ada item, 1 anggota (N2 False, N16 True/False).
+P3: 1 item, participants kosong (N4 False langsung, N8 True skip).
+P4: 1 item, key member tidak valid (N5 False, N4 False, N8 True skip).
+P5: 1 item valid, 1 participant (jalur happy path lengkap).
+P6: 1 item, participant valid tapi nama kosong (N5 True, N8 True skip).
+P7: 2 item (pertama invalid skip, kedua valid dengan key campuran invalid/valid/duplikat/valid) + 2 anggota; melatih iterasi ulang N2,N4,N11,N16 dan kedua penyebab false pada N5 (key tidak ada &amp; duplikat).</pre></td></tr><tr><td style="width:36px">6</td><td style="width:160px">Asisten (uji coba perhitungan awal / smoke check)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">Menjalankan PHP CLI untuk memastikan perilaku fungsi:
+- compute_split 1 anggota, 1 item dibagi 2 (sanity) -&gt; subtotal 20000, tax 2000, service 1000, total 23000 (pas).
+- Kasus key invalid/duplikat/campuran -&gt; key invalid &amp; duplikat terfilter, hasil tetap benar.
+- allocate_proportional total=0 / sum&lt;=0 / normal / remainder -&gt; sesuai harapan.
+Lingkungan: PHP 8.3.33 CLI (Laragon), Windows, extension bcmath aktif.</pre></td></tr><tr><td style="width:36px">7</td><td style="width:160px">Asisten (eksekusi test case basis path)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">- Membuat skrip `tests/whitebox_basis_path_test.php` berisi TC-01..TC-07 sesuai P1-P7.
+- Menjalankan: `php tests/whitebox_basis_path_test.php`
+- Hasil: 7 PASS, 0 FAIL.
+- Menyimpan hasil JSON: `docs/whitebox/hasil_eksekusi_whitebox.json`.
+- Menyimpan output konsol: `docs/whitebox/bukti_eksekusi_output.txt`.
+- Membuat bukti HTML/PDF: `docs/whitebox/bukti_eksekusi.html` dan `docs/whitebox/bukti_eksekusi.pdf`.</pre></td></tr><tr><td style="width:36px">8</td><td style="width:160px">Asisten (hasil temuan cacat)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">Tidak ditemukan cacat/defect pada compute_split() untuk seluruh jalur P1-P7. Tidak ada perubahan kode fungsi (sesuai instruksi: jangan ubah kode sebelum analisis; jangan buat cacat buatan). Tidak ada pengujian ulang perbaikan karena tidak ada perbaikan.</pre></td></tr><tr><td style="width:36px">9</td><td style="width:160px">Asisten (artefak yang dibuat)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">- `docs/whitebox/cfg_compute_split.svg` (diagram CFG)
+- `tests/whitebox_basis_path_test.php` (skrip uji)
+- `docs/whitebox/hasil_eksekusi_whitebox.json` (hasil terstruktur)
+- `docs/whitebox/bukti_eksekusi_output.txt` (output konsol)
+- `docs/whitebox/bukti_eksekusi.html` / `.pdf` (bukti eksekusi)
+- `docs/whitebox/Laporan_UAS_WhiteBox_SplitBill.html` / `.pdf` (laporan UAS)
+- `docs/whitebox/Lampiran_Sesi_Chat_LLM.pdf` (lampiran ini)
+- Pembaruan `README.md` (dokumentasi white box)</pre></td></tr><tr><td style="width:36px">10</td><td style="width:160px">Asisten (catatan deployment/autentikasi)</td><td><pre style="white-space:pre-wrap;margin:0;font-family:Consolas,monospace;font-size:9pt">- Deployment ke InfinityFree dan pembaruan link aplikasi memerlukan autentikasi/akses akun InfinityFree dari pengguna. Asisten tidak dapat melakukan login tanpa kredensial.
+- Push ke GitHub menggunakan repository yang sama (origin sudah ada). Jika diperlukan autentikasi git, pengguna diminta melakukan autentikasi.
+- Tidak ada password/API key/token yang dicantumkan; jika muncul, akan disamarkan sebagai [disembunyikan].</pre></td></tr></tbody></table>
+</body></html>

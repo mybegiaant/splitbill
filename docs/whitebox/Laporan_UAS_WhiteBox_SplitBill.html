@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan UAS White Box Testing - SplitBill</title>
+<style>
+@page { size: A4; margin: 20mm 18mm 20mm 18mm; }
+body { font-family: "Times New Roman", Times, serif; font-size: 11pt; color:#111; line-height:1.5; }
+h1 { font-size: 16pt; text-align:center; margin: 0 0 4px; }
+.subtitle { text-align:center; margin:0 0 24px; font-size:11pt; }
+h2 { font-size: 13pt; margin: 22px 0 8px; border-bottom:1px solid #333; padding-bottom:2px; }
+h3 { font-size: 11.5pt; margin: 14px 0 6px; }
+p { margin: 6px 0; text-align: justify; }
+table { border-collapse: collapse; width:100%; margin: 8px 0 12px; font-size: 9.5pt; }
+th, td { border:1px solid #444; padding: 5px 6px; vertical-align: top; }
+th { background:#f2f2f2; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background:#f8f8f8; border:1px solid #ddd; padding:8px; white-space:pre-wrap; }
+.small { font-size: 9.5pt; }
+.pass { color:#0a6a2b; font-weight:bold; }
+.fail { color:#b00020; font-weight:bold; }
+.center { text-align:center; }
+.figure { margin: 10px 0 14px; text-align:center; }
+.figure img { max-width:100%; height:auto; border:1px solid #ccc; }
+.caption { font-size: 9.5pt; margin-top:4px; font-style:italic; }
+ul, ol { margin: 6px 0 8px 20px; }
+.kv td:first-child { width: 220px; font-weight: bold; }
+.note { background:#fffdf0; border:1px solid #e6d98a; padding:8px 10px; font-size:9.5pt; margin:8px 0; }
+.page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+<h1>LAPORAN UAS PENGUJIAN PERANGKAT LUNAK</h1>
+<p class="subtitle">White Box Testing — Basis Path Testing<br>Aplikasi Web SplitBill</p>
+
+<h2>BAB 1 — Identitas, Aplikasi, dan Fungsi</h2>
+<h3>1.1 Identitas</h3>
+<table class="kv">
+  <tr><td>Nama</td><td>Moh. Rahmansyah Tilolango</td></tr>
+  <tr><td>NIM</td><td>531424078</td></tr>
+  <tr><td>Kelas</td><td>D</td></tr>
+</table>
+
+<h3>1.2 Aplikasi</h3>
+<table class="kv">
+  <tr><td>Nama aplikasi</td><td>SplitBill</td></tr>
+  <tr><td>Deskripsi</td><td>Aplikasi web untuk membagi tagihan makanan/minuman/pengeluaran bersama secara otomatis dan proporsional (termasuk pajak dan biaya layanan).</td></tr>
+  <tr><td>Teknologi</td><td>PHP 8+ (native), MySQL/MariaDB (PDO), Bootstrap 5, JavaScript vanilla</td></tr>
+  <tr><td>Link aplikasi (InfinityFree)</td><td><em>[Perlu deployment ke InfinityFree — tautan akan diisi setelah proses deployment selesai]</em></td></tr>
+  <tr><td>Link repository GitHub</td><td><a href="https://github.com/mybegiaant/splitbill">https://github.com/mybegiaant/splitbill</a></td></tr>
+</table>
+
+<h3>1.3 Fungsi yang Diuji</h3>
+<table class="kv">
+  <tr><td>Nama fungsi</td><td><code>compute_split()</code></td></tr>
+  <tr><td>Lokasi file</td><td><code>includes/functions.php</code></td></tr>
+  <tr><td>Nomor baris</td><td>146–242</td></tr>
+  <tr><td>Signature</td><td><code>compute_split(array $members, array $items, float $taxPercent, float $servicePercent): array</code></td></tr>
+</table>
+
+<h3>1.4 Alasan Pemilihan Fungsi</h3>
+<p>Fungsi <code>compute_split()</code> dipilih karena merupakan inti logika bisnis (perhitungan pembagian tagihan) SplitBill dan memiliki percabangan yang memadai untuk dianalisis dengan Basis Path Testing. Di dalamnya terdapat perulangan dan keputusan untuk: memproses setiap item, memvalidasi/menyaring member key peserta item (termasuk penolakan key tidak valid dan duplikat), melewati item yang tidak valid, mendistribusikan share ke peserta, serta merakit total per anggota. Fungsi ini juga memanggil <code>split_even()</code> dan <code>allocate_proportional()</code> untuk pembagian nominal yang adil dan tanpa selisih pembulatan.</p>
+
+<h3>1.5 Perilaku yang Diharapkan</h3>
+<ol>
+  <li>Fungsi menerima daftar anggota (<code>$members</code>, key =&gt; nama), daftar item (<code>name, price, qty, members</code>), persentase pajak, dan persentase biaya layanan.</li>
+  <li>Untuk setiap item, fungsi hanya menerima participant yang key-nya ada di <code>$members</code> dan tidak duplikat; participant diurutkan sesuai urutan anggota asli.</li>
+  <li>Item dianggap tidak valid dan dilewati (<em>skip</em>) bila nama kosong, qty &lt; 1, line total &lt;= 0, atau tidak ada participant valid.</li>
+  <li>Untuk item valid, nominal item dibagi merata ke participant menggunakan <code>split_even()</code> (sisa 1 rupiah dibagikan berurutan ke peserta terdepan) sehingga total share sama persis dengan line total.</li>
+  <li>Subtotal global adalah jumlah seluruh line total item valid. Pajak dan service dihitung dari subtotal × persen (dibulatkan ke integer rupiah), lalu dialokasikan proporsional ke anggota berdasarkan subtotal masing-masing menggunakan <code>allocate_proportional()</code> (largest remainder) sehingga total alokasi = pajak/service.</li>
+  <li>Fungsi mengembalikan array berisi <code>members</code> (rincian per anggota: subtotal, tax, service, total, items), <code>items</code> (item valid terproses), <code>subtotal</code>, <code>tax</code>, <code>service</code>, <code>total</code>, persentase, dan jumlah anggota/item.</li>
+  <li>Ketika tidak ada item valid, total/subtotal/tax/service bernilai 0 dan anggota (jika ada) mendapat total 0.</li>
+</ol>
+
+<h2>BAB 2 — Control Flow Graph dan Kompleksitas</h2>
+<h3>2.1 Penjelasan Alur Fungsi</h3>
+<p>Alur <code>compute_split()</code> dimulai dengan inisialisasi struktur data (peta urutan anggota, subtotal per anggota, wadah item per anggota). Kemudian fungsi masuk ke loop utama item (<strong>N2</strong>). Untuk tiap item, fungsi menormalisasi field, lalu memfilter member key item melalui loop nested (<strong>N4</strong>) dengan keputusan validasi key (<strong>N5</strong>). Setelah peserta diurutkan, fungsi memutuskan apakah item valid (<strong>N8</strong>): jika tidak valid item di-<code>continue</code> (<strong>N9</strong>) kembali ke N2; jika valid, fungsi membagi nominal dengan <code>split_even()</code> lalu mengakumulasi share ke tiap peserta melalui loop (<strong>N11</strong>). Setelah semua item diproses, fungsi menghitung pajak/service, mengalokasikannya secara proporsional, lalu merakit hasil per anggota melalui loop (<strong>N16</strong>) dan akhirnya mengembalikan array hasil (<strong>N18</strong>).</p>
+
+<h3>2.2 Diagram Control Flow Graph (CFG)</h3>
+<div class="figure">
+  <img src="data:image/svg+xml;base64,77u/PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5ODAiIGhlaWdodD0iMTMyMCIgdmlld0JveD0iMCAwIDk4MCAxMzIwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyb3ciIG1hcmtlcldpZHRoPSIxMCIgbWFya2VySGVpZ2h0PSIxMCIgcmVmWD0iOSIgcmVmWT0iMyIgb3JpZW50PSJhdXRvIj4KICAgICAgPHBhdGggZD0iTTAsMCBMMTAsMyBMMCw2IFoiIGZpbGw9IiMzMzMiIC8+CiAgICA8L21hcmtlcj4KICAgIDxzdHlsZT4KICAgICAgLm5vZGUgeyBmaWxsOiNlZWY2ZmY7IHN0cm9rZTojMmI2Y2IwOyBzdHJva2Utd2lkdGg6MS41OyB9CiAgICAgIC5kZWNpc2lvbiB7IGZpbGw6I2ZmZjhlNjsgc3Ryb2tlOiNiNzc5MWY7IHN0cm9rZS13aWR0aDoxLjU7IH0KICAgICAgLnRlcm0geyBmaWxsOiNlOWY5ZWU7IHN0cm9rZTojMmY4NTVhOyBzdHJva2Utd2lkdGg6MS41OyB9CiAgICAgIC5sYWJlbCB7IGZvbnQtc2l6ZToxM3B4OyBmaWxsOiMxYTIwMmM7IHRleHQtYW5jaG9yOm1pZGRsZTsgZG9taW5hbnQtYmFzZWxpbmU6bWlkZGxlOyB9CiAgICAgIC5zbWFsbCB7IGZvbnQtc2l6ZToxMXB4OyBmaWxsOiMxYTIwMmM7IHRleHQtYW5jaG9yOm1pZGRsZTsgZG9taW5hbnQtYmFzZWxpbmU6bWlkZGxlOyB9CiAgICAgIC5lZGdlIHsgc3Ryb2tlOiMzMzM7IHN0cm9rZS13aWR0aDoxLjM7IGZpbGw6bm9uZTsgbWFya2VyLWVuZDp1cmwoI2Fycm93KTsgfQogICAgICAuZXQgeyBmb250LXNpemU6MTFweDsgZmlsbDojMzMzOyB9CiAgICAgIC50aXRsZSB7IGZvbnQtc2l6ZToxOHB4OyBmb250LXdlaWdodDpib2xkOyBmaWxsOiMxYTIwMmM7IH0KICAgICAgLnN1YiB7IGZvbnQtc2l6ZToxMnB4OyBmaWxsOiM0YTU1Njg7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDx0ZXh0IHg9IjQ5MCIgeT0iMjgiIGNsYXNzPSJ0aXRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Q29udHJvbCBGbG93IEdyYXBoIChDRkcpIC0gY29tcHV0ZV9zcGxpdCgpPC90ZXh0PgogIDx0ZXh0IHg9IjQ5MCIgeT0iNDgiIGNsYXNzPSJzdWIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkZpbGU6IGluY2x1ZGVzL2Z1bmN0aW9ucy5waHAgKGJhcmlzIDE0Ni0yNDIpIHwgS2VwdXR1c2FuOiBOMiwgTjQsIE41LCBOOCwgTjExLCBOMTY8L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSIzOTAiIHk9IjcwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjQ0IiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNDkwIiB5PSI5MiI+TjE6IEluaXNpYWxpc2FzaSBzdGF0ZTwvdGV4dD4KCiAgPHBvbHlnb24gY2xhc3M9ImRlY2lzaW9uIiBwb2ludHM9IjQ5MCwxNDAgNTYwLDE4MCA0OTAsMjIwIDQyMCwxODAiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjQ5MCIgeT0iMTgwIj5OMjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic21hbGwiIHg9IjQ5MCIgeT0iMjM2Ij5mb3JlYWNoICRpdGVtcz88L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSIzOTAiIHk9IjI2MCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0NCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjQ5MCIgeT0iMjc0Ij5OMzogQW1iaWwgZGF0YSBpdGVtLDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjQ5MCIgeT0iMjkwIj5zaWFwa2FuIHBhcnRpY2lwYW50czwvdGV4dD4KCiAgPHBvbHlnb24gY2xhc3M9ImRlY2lzaW9uIiBwb2ludHM9IjQ5MCwzMzAgNTYwLDM3MCA0OTAsNDEwIDQyMCwzNzAiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjQ5MCIgeT0iMzcwIj5ONDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic21hbGwiIHg9IjQ5MCIgeT0iNDI2Ij5mb3JlYWNoIG1lbWJlciBpdGVtPzwvdGV4dD4KCiAgPHBvbHlnb24gY2xhc3M9ImRlY2lzaW9uIiBwb2ludHM9IjMwMCw0MzAgMzcwLDQ3MCAzMDAsNTEwIDIzMCw0NzAiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjMwMCIgeT0iNDcwIj5ONTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic21hbGwiIHg9IjMwMCIgeT0iNTI2Ij5rZXkgdmFsaWQgJmFtcDsgdW5paz88L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSI5MCIgeT0iNTQwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjQwIiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iMTgwIiB5PSI1NjAiPk42OiBUYW1iYWggcGFydGljaXBhbnQ8L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSI2MDAiIHk9IjQ1MCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI0MCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjY5MCIgeT0iNDcwIj5ONzogVXJ1dGthbiBwYXJ0aWNpcGFudHM8L3RleHQ+CgogIDxwb2x5Z29uIGNsYXNzPSJkZWNpc2lvbiIgcG9pbnRzPSI2OTAsNTQwIDc2MCw1ODAgNjkwLDYyMCA2MjAsNTgwIi8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI2OTAiIHk9IjU4MCI+Tjg8L3RleHQ+CiAgPHRleHQgY2xhc3M9InNtYWxsIiB4PSI2OTAiIHk9IjYzNiI+SXRlbSB0aWRhayB2YWxpZD88L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSI4MDAiIHk9IjY2MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI0MCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9Ijg3MCIgeT0iNjgwIj5OOTogY29udGludWUgKHNraXApPC90ZXh0PgoKICA8cmVjdCBjbGFzcz0ibm9kZSIgeD0iNDcwIiB5PSI2NjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNDAiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI1NzAiIHk9IjY4MCI+TjEwOiBzcGxpdF9ldmVuKCkgJmFtcDsgc2lhcGthbjwvdGV4dD4KCiAgPHBvbHlnb24gY2xhc3M9ImRlY2lzaW9uIiBwb2ludHM9IjU3MCw3MzAgNjQwLDc3MCA1NzAsODEwIDUwMCw3NzAiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjU3MCIgeT0iNzcwIj5OMTE8L3RleHQ+CiAgPHRleHQgY2xhc3M9InNtYWxsIiB4PSI1NzAiIHk9IjgyNiI+Zm9yZWFjaCAkc2hhcmVzPzwvdGV4dD4KCiAgPHJlY3QgY2xhc3M9Im5vZGUiIHg9IjMwMCIgeT0iODEwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjQ0IiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNDAwIiB5PSI4MjQiPk4xMjogQWt1bXVsYXNpIHNoYXJlPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNDAwIiB5PSI4NDAiPmtlIGFuZ2dvdGE8L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSI2NDAiIHk9IjgzMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0NCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9Ijc0MCIgeT0iODQ0Ij5OMTM6IFRhbWJhaCBzdWJ0b3RhbCAmYW1wOzwvdGV4dD4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9Ijc0MCIgeT0iODYwIj5zaW1wYW4gcHJvY2Vzc2VkSXRlbXM8L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJub2RlIiB4PSIxMjAiIHk9IjcwMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0NCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjIyMCIgeT0iNzE0Ij5OMTQ6IEhpdHVuZyBwYWphayAmYW1wOzwvdGV4dD4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjIyMCIgeT0iNzMwIj5iaWF5YSBsYXlhbmFuPC90ZXh0PgoKICA8cmVjdCBjbGFzcz0ibm9kZSIgeD0iMTIwIiB5PSI3OTAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNDQiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSIyMjAiIHk9IjgwNCI+TjE1OiBhbGxvY2F0ZV9wcm9wb3J0aW9uYWw8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSIyMjAiIHk9IjgyMCI+KyBpbml0IGhhc2lsPC90ZXh0PgoKICA8cG9seWdvbiBjbGFzcz0iZGVjaXNpb24iIHBvaW50cz0iMjIwLDkwMCAyOTAsOTQwIDIyMCw5ODAgMTUwLDk0MCIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iMjIwIiB5PSI5NDAiPk4xNjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic21hbGwiIHg9IjIyMCIgeT0iOTk2Ij5mb3JlYWNoICRtZW1iZXJzPzwvdGV4dD4KCiAgPHJlY3QgY2xhc3M9Im5vZGUiIHg9IjMzMCIgeT0iMTAwMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0NCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjQzMCIgeT0iMTAxNCI+TjE3OiBIaXR1bmcgdG90YWwgbWVtYmVyPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNDMwIiB5PSIxMDMwIj4mYW1wOyBhcHBlbmQgaGFzaWw8L3RleHQ+CgogIDxyZWN0IGNsYXNzPSJ0ZXJtIiB4PSIxMjAiIHk9IjEwODAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNDQiIHJ4PSIyMiIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iMjIwIiB5PSIxMTAyIj5OMTg6IHJldHVybiByZXN1bHQ8L3RleHQ+CgogIDxsaW5lIGNsYXNzPSJlZGdlIiB4MT0iNDkwIiB5MT0iMTE0IiB4Mj0iNDkwIiB5Mj0iMTQwIi8+CiAgPGxpbmUgY2xhc3M9ImVkZ2UiIHgxPSI0OTAiIHkxPSIyMjAiIHgyPSI0OTAiIHkyPSIyNjAiLz4KICA8dGV4dCBjbGFzcz0iZXQiIHg9IjUwNCIgeT0iMjQyIj5UPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJlZGdlIiBkPSJNNDIwLDE4MCBMMjIwLDE4MCBMMjIwLDcwMCIvPgogIDx0ZXh0IGNsYXNzPSJldCIgeD0iMzIwIiB5PSIxNzAiPkY8L3RleHQ+CiAgPGxpbmUgY2xhc3M9ImVkZ2UiIHgxPSI0OTAiIHkxPSIzMDQiIHgyPSI0OTAiIHkyPSIzMzAiLz4KICA8cGF0aCBjbGFzcz0iZWRnZSIgZD0iTTQyMCwzNzAgTDMwMCwzNzAgTDMwMCw0MzAiLz4KICA8dGV4dCBjbGFzcz0iZXQiIHg9IjM1MCIgeT0iMzYwIj5UPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJlZGdlIiBkPSJNNTYwLDM3MCBMNjkwLDM3MCBMNjkwLDQ1MCIvPgogIDx0ZXh0IGNsYXNzPSJldCIgeD0iNjI1IiB5PSIzNjAiPkY8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImVkZ2UiIGQ9Ik0yMzAsNDcwIEwxODAsNDcwIEwxODAsNTQwIi8+CiAgPHRleHQgY2xhc3M9ImV0IiB4PSIyMDAiIHk9IjQ2MCI+VDwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZWRnZSIgZD0iTTM3MCw0NzAgTDQxMCw0NzAgTDQxMCwzNTAgTDQyMCwzNTAiLz4KICA8dGV4dCBjbGFzcz0iZXQiIHg9IjM5MiIgeT0iNDU4Ij5GPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJlZGdlIiBkPSJNMTgwLDU4MCBMMTgwLDYxMCBMNDUwLDYxMCBMNDUwLDQwMCBMNDYwLDQwMCIvPgogIDxsaW5lIGNsYXNzPSJlZGdlIiB4MT0iNjkwIiB5MT0iNDkwIiB4Mj0iNjkwIiB5Mj0iNTQwIi8+CiAgPHBhdGggY2xhc3M9ImVkZ2UiIGQ9Ik03NjAsNTgwIEw4NzAsNTgwIEw4NzAsNjYwIi8+CiAgPHRleHQgY2xhc3M9ImV0IiB4PSI4MTUiIHk9IjU3MCI+VCAoaW52YWxpZCk8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImVkZ2UiIGQ9Ik02MjAsNTgwIEw1NzAsNTgwIEw1NzAsNjYwIi8+CiAgPHRleHQgY2xhc3M9ImV0IiB4PSI1ODUiIHk9IjU3MCI+RiAodmFsaWQpPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJlZGdlIiBkPSJNOTQwLDY4MCBMOTYwLDY4MCBMOTYwLDE1MCBMNTYwLDE1MCBMNTYwLDE4MCIvPgogIDxsaW5lIGNsYXNzPSJlZGdlIiB4MT0iNTcwIiB5MT0iNzAwIiB4Mj0iNTcwIiB5Mj0iNzMwIi8+CiAgPHBhdGggY2xhc3M9ImVkZ2UiIGQ9Ik01MDAsNzcwIEw0MDAsNzcwIEw0MDAsODEwIi8+CiAgPHRleHQgY2xhc3M9ImV0IiB4PSI0NDUiIHk9Ijc2MCI+VDwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZWRnZSIgZD0iTTY0MCw3NzAgTDc0MCw3NzAgTDc0MCw4MzAiLz4KICA8dGV4dCBjbGFzcz0iZXQiIHg9IjY5NSIgeT0iNzYwIj5GPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJlZGdlIiBkPSJNNDAwLDg1NCBMNDAwLDg5MCBMNTQ1LDg5MCBMNTQ1LDgwMCBMNTU1LDgwMCIvPgogIDxwYXRoIGNsYXNzPSJlZGdlIiBkPSJNODQwLDg1MiBMOTYwLDg1MiBMOTYwLDE1MCBMNTYwLDE1MCIvPgogIDxsaW5lIGNsYXNzPSJlZGdlIiB4MT0iMjIwIiB5MT0iNzQ0IiB4Mj0iMjIwIiB5Mj0iNzkwIi8+CiAgPGxpbmUgY2xhc3M9ImVkZ2UiIHgxPSIyMjAiIHkxPSI4MzQiIHgyPSIyMjAiIHkyPSI5MDAiLz4KICA8cGF0aCBjbGFzcz0iZWRnZSIgZD0iTTI5MCw5NDAgTDQzMCw5NDAgTDQzMCwxMDAwIi8+CiAgPHRleHQgY2xhc3M9ImV0IiB4PSIzNjAiIHk9IjkzMCI+VDwvdGV4dD4KICA8bGluZSBjbGFzcz0iZWRnZSIgeDE9IjIyMCIgeTE9Ijk4MCIgeDI9IjIyMCIgeTI9IjEwODAiLz4KICA8dGV4dCBjbGFzcz0iZXQiIHg9IjIzMiIgeT0iMTAzNSI+RjwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZWRnZSIgZD0iTTQzMCwxMDQ0IEw0MzAsMTA3MCBMNTYwLDEwNzAgTDU2MCw5MjAgTDI5MCw5MjAiLz4KCiAgPHJlY3QgeD0iNzAwIiB5PSI5ODAiIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiByeD0iNiIgZmlsbD0iI2ZhZmFmYSIgc3Ryb2tlPSIjY2NjIi8+CiAgPHRleHQgeD0iODI1IiB5PSIxMDAyIiBjbGFzcz0ibGFiZWwiIHN0eWxlPSJmb250LXdlaWdodDpib2xkOyI+TGVnZW5kYTwvdGV4dD4KICA8cmVjdCBjbGFzcz0ibm9kZSIgeD0iNzE1IiB5PSIxMDE1IiB3aWR0aD0iMzAiIGhlaWdodD0iMTYiIHJ4PSIzIi8+CiAgPHRleHQgeD0iNzU1IiB5PSIxMDI3IiBjbGFzcz0ic21hbGwiIHRleHQtYW5jaG9yPSJzdGFydCIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+UHJvc2VzPC90ZXh0PgogIDxwb2x5Z29uIGNsYXNzPSJkZWNpc2lvbiIgcG9pbnRzPSI3MzAsMTA1MCA3NDUsMTA2MCA3MzAsMTA3MCA3MTUsMTA2MCIvPgogIDx0ZXh0IHg9Ijc1NSIgeT0iMTA2MiIgY2xhc3M9InNtYWxsIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPktlcHV0dXNhbiAocHJlZGljYXRlKTwvdGV4dD4KICA8cmVjdCBjbGFzcz0idGVybSIgeD0iNzE1IiB5PSIxMDgwIiB3aWR0aD0iMzAiIGhlaWdodD0iMTYiIHJ4PSI4Ii8+CiAgPHRleHQgeD0iNzU1IiB5PSIxMDkwIiBjbGFzcz0ic21hbGwiIHRleHQtYW5jaG9yPSJzdGFydCIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+VGVybWluYWwgKHJldHVybik8L3RleHQ+CiAgPGxpbmUgY2xhc3M9ImVkZ2UiIHgxPSI3MTUiIHkxPSIxMTEyIiB4Mj0iNzQ1IiB5Mj0iMTExMiIvPgogIDx0ZXh0IHg9Ijc1NSIgeT0iMTExNCIgY2xhc3M9InNtYWxsIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPkFsdXIgZWtzZWt1c2k8L3RleHQ+Cjwvc3ZnPgo=" alt="CFG compute_split">
+  <div class="caption">Gambar 1. Control Flow Graph fungsi <code>compute_split()</code> (includes/functions.php:146-242)</div>
+</div>
+
+<h3>2.3 Daftar Node</h3>
+<table>
+  <thead><tr><th>Node</th><th>Tipe</th><th>Baris (perkiraan)</th><th>Deskripsi</th></tr></thead>
+  <tbody><tr><td>N1</td><td>Proses</td><td>148-156</td><td>Inisialisasi $order, $subtotals, $perMemberItems, $subtotal, $processedItems.</td></tr><tr><td>N2</td><td>Keputusan</td><td>158</td><td>`foreach ($items as $item)` — ada item berikutnya?</td></tr><tr><td>N3</td><td>Proses</td><td>159-175 (awal)</td><td>Ambil field item, hitung $lineTotal, siapkan array $participants.</td></tr><tr><td>N4</td><td>Keputusan</td><td>165</td><td>`foreach (($item[&#x27;members&#x27;] ?? []) as $key)` — ada member key berikutnya?</td></tr><tr><td>N5</td><td>Keputusan</td><td>167</td><td>Key valid (`array_key_exists`) dan belum duplikat (`!in_array`)? (kondisi majemuk AND).</td></tr><tr><td>N6</td><td>Proses</td><td>168</td><td>Tambahkan key ke $participants.</td></tr><tr><td>N7</td><td>Proses</td><td>172-174</td><td>Urutkan $participants berdasarkan urutan anggota asli (`usort`).</td></tr><tr><td>N8</td><td>Keputusan</td><td>176</td><td>Item tidak valid? (`name` kosong / qty&lt;1 / lineTotal&lt;=0 / participants kosong).</td></tr><tr><td>N9</td><td>Proses</td><td>177</td><td>`continue` — lewati item tidak valid.</td></tr><tr><td>N10</td><td>Proses</td><td>180-181</td><td>Hitung pembagian item dengan `split_even()` dan hitung jumlah participant.</td></tr><tr><td>N11</td><td>Keputusan</td><td>183</td><td>`foreach ($shares as $key =&gt; $share)` — ada share berikutnya?</td></tr><tr><td>N12</td><td>Proses</td><td>184-192</td><td>Akumulasi share ke subtotal anggota dan simpan rincian item per anggota.</td></tr><tr><td>N13</td><td>Proses</td><td>195-203</td><td>Tambahkan $lineTotal ke subtotal global dan simpan item ke $processedItems.</td></tr><tr><td>N14</td><td>Proses</td><td>206-207</td><td>Hitung pajak dan biaya layanan (`round`).</td></tr><tr><td>N15</td><td>Proses</td><td>209-213</td><td>Alokasikan pajak/service proporsional (`allocate_proportional`) dan siapkan accumulator hasil.</td></tr><tr><td>N16</td><td>Keputusan</td><td>215</td><td>`foreach ($members as $key =&gt; $name)` — ada anggota berikutnya?</td></tr><tr><td>N17</td><td>Proses</td><td>216-227</td><td>Hitung total anggota (subtotal+tax+service), akumulasi grand total, append ke $resultMembers.</td></tr><tr><td>N18</td><td>Terminal</td><td>230-241</td><td>`return` array hasil perhitungan.</td></tr></tbody>
+</table>
+
+<h3>2.4 Daftar Edge</h3>
+<table>
+  <thead><tr><th>Edge</th><th>Dari</th><th>Ke</th><th>Kondisi</th></tr></thead>
+  <tbody><tr><td>E1</td><td>N1</td><td>N2</td><td>-</td></tr><tr><td>E2</td><td>N2</td><td>N3</td><td>True (ada item)</td></tr><tr><td>E3</td><td>N2</td><td>N14</td><td>False (item habis)</td></tr><tr><td>E4</td><td>N3</td><td>N4</td><td>-</td></tr><tr><td>E5</td><td>N4</td><td>N5</td><td>True (ada key)</td></tr><tr><td>E6</td><td>N4</td><td>N7</td><td>False (key habis)</td></tr><tr><td>E7</td><td>N5</td><td>N6</td><td>True (key valid &amp; unik)</td></tr><tr><td>E8</td><td>N5</td><td>N4</td><td>False (key invalid/duplikat)</td></tr><tr><td>E9</td><td>N6</td><td>N4</td><td>-</td></tr><tr><td>E10</td><td>N7</td><td>N8</td><td>-</td></tr><tr><td>E11</td><td>N8</td><td>N9</td><td>True (item tidak valid)</td></tr><tr><td>E12</td><td>N8</td><td>N10</td><td>False (item valid)</td></tr><tr><td>E13</td><td>N9</td><td>N2</td><td>-</td></tr><tr><td>E14</td><td>N10</td><td>N11</td><td>-</td></tr><tr><td>E15</td><td>N11</td><td>N12</td><td>True (ada share)</td></tr><tr><td>E16</td><td>N11</td><td>N13</td><td>False (share habis)</td></tr><tr><td>E17</td><td>N12</td><td>N11</td><td>-</td></tr><tr><td>E18</td><td>N13</td><td>N2</td><td>-</td></tr><tr><td>E19</td><td>N14</td><td>N15</td><td>-</td></tr><tr><td>E20</td><td>N15</td><td>N16</td><td>-</td></tr><tr><td>E21</td><td>N16</td><td>N17</td><td>True (ada anggota)</td></tr><tr><td>E22</td><td>N16</td><td>N18</td><td>False (anggota habis)</td></tr><tr><td>E23</td><td>N17</td><td>N16</td><td>-</td></tr></tbody>
+</table>
+
+<h3>2.5 Perhitungan Cyclomatic Complexity</h3>
+<p><strong>Rumus 1:</strong> V(G) = E − N + 2P</p>
+<ul>
+  <li>E (jumlah edge) = 23</li>
+  <li>N (jumlah node) = 18</li>
+  <li>P (komponen terhubung) = 1 (satu fungsi, satu entry N1, satu exit N18)</li>
+</ul>
+<pre>V(G) = E - N + 2P
+V(G) = 23 - 18 + 2(1)
+V(G) = 5 + 2
+V(G) = 7</pre>
+
+<p><strong>Rumus 2 (validasi):</strong> V(G) = D + 1</p>
+<ul>
+  <li>D (jumlah simpul keputusan/predicate nodes) = 6</li>
+  <li>Simpul keputusan: N2, N4, N5, N8, N11, N16</li>
+</ul>
+<pre>V(G) = D + 1
+V(G) = 6 + 1
+V(G) = 7</pre>
+
+<p><strong>Hasil:</strong> Kedua rumus menghasilkan nilai yang sama, yaitu <strong>V(G) = 7</strong>. Artinya, terdapat 7 jalur independen yang menjadi basis himpunan jalur pengujian fungsi <code>compute_split()</code>.</p>
+
+<div class="note"><strong>Catatan pemodelan:</strong> Node N5 memuat kondisi majemuk <code>array_key_exists($key, $members) &amp;&amp; !in_array($key, $participants, true)</code>. Pada CFG ini kondisi tersebut dimodelkan sebagai satu simpul keputusan karena menghasilkan satu aksi yang sama (menambah participant) dan dua keluaran logis (diterima / tidak diterima). Dalam eksekusi PHP, operator <code>&amp;&amp;</code> bersifat <em>short-circuit</em>; pengujian TC-07 secara eksplisit melatih kedua penyebab cabang false (key tidak ada di members, dan key duplikat) sehingga perilaku cabang dalam kondisi majemuk tetap teramati.</div>
+
+<h3>2.6 Jumlah Jalur Independen</h3>
+<p>Berdasarkan V(G) = 7, jumlah jalur independen yang harus disiapkan adalah <strong>7 jalur</strong> (P1–P7).</p>
+
+<h2 class="page-break">BAB 3 — Jalur dan Hasil Pengujian</h2>
+<h3>3.1 Jalur Independen</h3>
+<table>
+  <thead><tr><th>ID</th><th>Urutan Node</th><th>Kondisi Pemicu</th></tr></thead>
+  <tbody><tr><td>P1</td><td><code>N1 → N2(F) → N14 → N15 → N16(F) → N18</code></td><td>Tidak ada item dan tidak ada anggota. Loop item dan loop hasil anggota tidak dieksekusi.</td></tr><tr><td>P2</td><td><code>N1 → N2(F) → N14 → N15 → N16(T) → N17 → N16(F) → N18</code></td><td>Tidak ada item, ada 1 anggota. Loop hasil anggota dieksekusi sekali.</td></tr><tr><td>P3</td><td><code>N1 → N2(T) → N3 → N4(F) → N7 → N8(T) → N9 → N2(F) → N14 → N15 → N16(T) → N17 → N16(F) → N18</code></td><td>1 item dengan daftar participant kosong. N4 langsung false, item tidak valid sehingga di-skip (N8 true, N9 continue).</td></tr><tr><td>P4</td><td><code>N1 → N2(T) → N3 → N4(T) → N5(F) → N4(F) → N7 → N8(T) → N9 → N2(F) → N14 → N15 → N16(F) → N18</code></td><td>1 item dengan member key tidak valid (tidak ada di $members). N5 false, participant tidak ditambahkan, item di-skip.</td></tr><tr><td>P5</td><td><code>N1 → N2(T) → N3 → N4(T) → N5(T) → N6 → N4(F) → N7 → N8(F) → N10 → N11(T) → N12 → N11(F) → N13 → N2(F) → N14 → N15 → N16(T) → N17 → N16(F) → N18</code></td><td>1 item valid dengan 1 participant valid. Item diproses normal, share dihitung, hasil anggota dirakit.</td></tr><tr><td>P6</td><td><code>N1 → N2(T) → N3 → N4(T) → N5(T) → N6 → N4(F) → N7 → N8(T) → N9 → N2(F) → N14 → N15 → N16(T) → N17 → N16(F) → N18</code></td><td>Participant valid (N5 true) tetapi nama item kosong sehingga item tidak valid (N8 true) dan di-skip.</td></tr><tr><td>P7</td><td><code>N1 → N2(T) → N3 → N4(F) → N7 → N8(T) → N9 → N2(T) → N3 → N4(T) → N5(F) → N4(T) → N5(T) → N6 → N4(T) → N5(F) → N4(T) → N5(T) → N6 → N4(F) → N7 → N8(F) → N10 → N11(T) → N12 → N11(T) → N12 → N11(F) → N13 → N2(F) → N14 → N15 → N16(T) → N17 → N16(T) → N17 → N16(F) → N18</code></td><td>2 item: item pertama invalid (skip), item kedua valid dengan key campuran (invalid, valid, duplikat, valid). Menguji iterasi ulang N2, N4, N11, N16 serta cabang N5 false karena key invalid dan karena duplikat.</td></tr></tbody>
+</table>
+
+<h3>3.2 Test Case dan Hasil Eksekusi</h3>
+<p>Pengujian dilakukan dengan metode pengujian fungsi terisolasi (unit-level white box) menggunakan skrip PHP CLI <code>tests/whitebox_basis_path_test.php</code>. Metode ini dipilih karena fungsi <code>compute_split()</code> bersifat <em>pure logic</em> (tanpa akses database/UI) dan parameter masukannya dapat dikontrol langsung sehingga setiap jalur independen dapat dipicu secara presisi. Hasil eksekusi juga direkam otomatis ke <code>docs/whitebox/hasil_eksekusi_whitebox.json</code>.</p>
+<table>
+  <thead><tr><th>ID</th><th>Jalur</th><th>Urutan Node (ringkas)</th><th>Input</th><th>Expected Result</th><th>Actual Result</th><th>Cabang yang Dilewati</th><th>Status</th></tr></thead>
+  <tbody><tr>
+<td>TC-01</td>
+<td>P1</td>
+<td><code>N1-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[], items=[], tax=10, service=5</td>
+<td>subtotal=0, tax=0, service=0, total=0, member_count=0, item_count=0</td>
+<td>subtotal=0, tax=0, service=0, total=0, member_count=0, item_count=0</td>
+<td>N2:False (items habis/kosong), N16:False (members habis/kosong)</td>
+<td><span class="pass">PASS</span></td>
+</tr><tr>
+<td>TC-02</td>
+<td>P2</td>
+<td><code>N1-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(T)-&gt;N17-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[1=&gt;&#x27;Andi&#x27;], items=[], tax=10, service=5</td>
+<td>member_count=1, total=0, tax=0, service=0; anggota Andi subtotal=0 total=0</td>
+<td>member_count=1, total=0, tax=0, service=0; Andi subtotal=0 total=0</td>
+<td>N2:False, N16:True lalu False</td>
+<td><span class="pass">PASS</span></td>
+</tr><tr>
+<td>TC-03</td>
+<td>P3</td>
+<td><code>N1-&gt;N2(T)-&gt;N3-&gt;N4(F)-&gt;N7-&gt;N8(T)-&gt;N9-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(T)-&gt;N17-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[1=&gt;&#x27;Andi&#x27;], items=[{name:&#x27;Nasi Goreng&#x27;,price:25000,qty:1,members:[]}], tax=10, service=5</td>
+<td>item tidak masuk hasil (item_count=0), total=0, Andi total=0</td>
+<td>item_count=0, total=0; Andi total=0 items=0</td>
+<td>N2:True lalu False, N4:False, N8:True (invalid/skip), N16:True lalu False</td>
+<td><span class="pass">PASS</span></td>
+</tr><tr>
+<td>TC-04</td>
+<td>P4</td>
+<td><code>N1-&gt;N2(T)-&gt;N3-&gt;N4(T)-&gt;N5(F)-&gt;N4(F)-&gt;N7-&gt;N8(T)-&gt;N9-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[], items=[{name:&#x27;Nasi Goreng&#x27;,price:25000,qty:1,members:[999]}], tax=10, service=5</td>
+<td>item_count=0, member_count=0, total=0</td>
+<td>item_count=0, member_count=0, total=0</td>
+<td>N2:True lalu False, N4:True lalu False, N5:False, N8:True (invalid/skip), N16:False</td>
+<td><span class="pass">PASS</span></td>
+</tr><tr>
+<td>TC-05</td>
+<td>P5</td>
+<td><code>N1-&gt;N2(T)-&gt;N3-&gt;N4(T)-&gt;N5(T)-&gt;N6-&gt;N4(F)-&gt;N7-&gt;N8(F)-&gt;N10-&gt;N11(T)-&gt;N12-&gt;N11(F)-&gt;N13-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(T)-&gt;N17-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[1=&gt;&#x27;Andi&#x27;], items=[{name:&#x27;Nasi Goreng&#x27;,price:25000,qty:2,members:[1]}], tax=10, service=5</td>
+<td>subtotal=50000, tax=5000, service=2500, total=57500; Andi sub=50000 tax=5000 svc=2500 total=57500 share=50000</td>
+<td>subtotal=50000, tax=5000, service=2500, total=57500; Andi sub=50000 tax=5000 svc=2500 total=57500 share=50000</td>
+<td>N2:True lalu False, N4:True lalu False, N5:True, N8:False (valid), N11:True lalu False, N16:True lalu False</td>
+<td><span class="pass">PASS</span></td>
+</tr><tr>
+<td>TC-06</td>
+<td>P6</td>
+<td><code>N1-&gt;N2(T)-&gt;N3-&gt;N4(T)-&gt;N5(T)-&gt;N6-&gt;N4(F)-&gt;N7-&gt;N8(T)-&gt;N9-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(T)-&gt;N17-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[1=&gt;&#x27;Andi&#x27;], items=[{name:&#x27;&#x27;,price:25000,qty:1,members:[1]}], tax=10, service=5</td>
+<td>item_count=0, total=0, Andi total=0 (item tidak dihitung)</td>
+<td>item_count=0, total=0; Andi total=0 items=0</td>
+<td>N2:True lalu False, N4:True lalu False, N5:True, N8:True (invalid nama kosong), N16:True lalu False</td>
+<td><span class="pass">PASS</span></td>
+</tr><tr>
+<td>TC-07</td>
+<td>P7</td>
+<td><code>N1-&gt;N2(T)-&gt;N3-&gt;N4(F)-&gt;N7-&gt;N8(T)-&gt;N9-&gt;N2(T)-&gt;N3-&gt;N4(T)-&gt;N5(F)-&gt;N4(T)-&gt;N5(T)-&gt;N6-&gt;N4(T)-&gt;N5(F)-&gt;N4(T)-&gt;N5(T)-&gt;N6(tidak duplikat karena sudah ada?)-&gt;N4(F)-&gt;N7-&gt;N8(F)-&gt;N10-&gt;N11(T)-&gt;N12-&gt;N11(T)-&gt;N12-&gt;N11(F)-&gt;N13-&gt;N2(F)-&gt;N14-&gt;N15-&gt;N16(T)-&gt;N17-&gt;N16(T)-&gt;N17-&gt;N16(F)-&gt;N18</code></td>
+<td>members=[1=&gt;&#x27;Andi&#x27;,2=&gt;&#x27;Budi&#x27;], items=[{name:&#x27;&#x27;,price:5000,qty:1,members:[]}, {name:&#x27;Mie Ayam&#x27;,price:30000,qty:1,members:[999,1,1,2]}], tax=10, service=0</td>
+<td>item_count=1, subtotal=30000, tax=3000, total=33000; Andi sub=15000 tax=1500 total=16500; Budi sub=15000 tax=1500 total=16500</td>
+<td>item_count=1, subtotal=30000, tax=3000, total=33000; Andi sub=15000 tax=1500 total=16500; Budi sub=15000 tax=1500 total=16500</td>
+<td>N2:True,True,False; N4:False (item1) / True,True,True,True,False (item2); N5:False,True,False(duplikat),True; N8:True lalu False; N11:True,True,False; N16:True,True,False</td>
+<td><span class="pass">PASS</span></td>
+</tr></tbody>
+</table>
+
+<h3>3.3 Ringkasan Hasil</h3>
+<table class="kv">
+  <tr><td>Total test case</td><td>7</td></tr>
+  <tr><td>PASS</td><td>7</td></tr>
+  <tr><td>FAIL</td><td>0</td></tr>
+</table>
+
+<h3>3.4 Bukti Eksekusi</h3>
+<p>Bukti eksekusi disimpan pada:</p>
+<ul>
+  <li><code>tests/whitebox_basis_path_test.php</code> — skrip pengujian.</li>
+  <li><code>docs/whitebox/hasil_eksekusi_whitebox.json</code> — hasil eksekusi terstruktur (JSON).</li>
+  <li><code>docs/whitebox/bukti_eksekusi.html</code> — rekap bukti eksekusi yang dapat dibuka di browser.</li>
+  <li><code>docs/whitebox/bukti_eksekusi_output.txt</code> — output konsol eksekusi.</li>
+</ul>
+<p>Perintah eksekusi:</p>
+<pre>php tests/whitebox_basis_path_test.php</pre>
+<p>Cuplikan output konsol:</p>
+<pre>[PASS] TC-01 P1 | subtotal=0, tax=0, service=0, total=0, member_count=0, item_count=0
+[PASS] TC-02 P2 | member_count=1, total=0, tax=0, service=0; Andi subtotal=0 total=0
+[PASS] TC-03 P3 | item_count=0, total=0; Andi total=0 items=0
+[PASS] TC-04 P4 | item_count=0, member_count=0, total=0
+[PASS] TC-05 P5 | subtotal=50000, tax=5000, service=2500, total=57500; Andi sub=50000 tax=5000 svc=2500 total=57500 share=50000
+[PASS] TC-06 P6 | item_count=0, total=0; Andi total=0 items=0
+[PASS] TC-07 P7 | item_count=1, subtotal=30000, tax=3000, total=33000; Andi sub=15000 tax=1500 total=16500; Budi sub=15000 tax=1500 total=16500
+
+SUMMARY: PASS=7 FAIL=0 TOTAL=7</pre>
+
+<h3>3.5 Catatan Jalur yang Tidak Dapat Dijalankan</h3>
+<p>Seluruh jalur independen P1–P7 <strong>dapat dijalankan</strong> melalui pengujian fungsi terisolasi. Tidak ditemukan jalur yang secara logika tidak mungkin (<em>infeasible path</em>) dalam himpunan basis P1–P7.</p>
+<p>Namun, terdapat catatan akses melalui UI: kondisi P1 (daftar anggota kosong dan tanpa item) dan P4 (anggota kosong) sulit dipicu lewat antarmuka <code>split.php</code> karena validasi sisi server di <code>process.php</code> (baris 48–50) menolak submit ketika tidak ada anggota (<code>"Tambahkan minimal satu anggota..."</code>) dan (baris 151–153) ketika tidak ada item. Hal ini bukan jalur tidak mungkin di level fungsi <code>compute_split()</code>, melainkan pembatasan input dari lapisan UI/controller; oleh karena itu pengujian fungsi tetap dilakukan secara terisolasi untuk membuktikan ketahanan logika fungsi.</p>
+
+<h2>BAB 4 — Kesimpulan dan Tindak Lanjut</h2>
+<h3>4.1 Ringkasan</h3>
+<p>Pengujian white box dengan teknik Basis Path Testing dilakukan pada fungsi <code>compute_split()</code> (<code>includes/functions.php:146-242</code>), yaitu fungsi inti perhitungan pembagian tagihan SplitBill. Berdasarkan CFG yang dibangun, diperoleh 18 node, 23 edge, dan 6 predicate node sehingga Cyclomatic Complexity bernilai <strong>V(G)=7</strong> (konsisten antara rumus E−N+2P dan D+1). Dari nilai tersebut ditetapkan 7 jalur independen (P1–P7) dan seluruhnya berhasil diuji.</p>
+
+<h3>4.2 Hasil Pengujian</h3>
+<table class="kv">
+  <tr><td>Jumlah jalur independen</td><td>7 (P1–P7)</td></tr>
+  <tr><td>Jumlah jalur yang berhasil diuji</td><td>7</td></tr>
+  <tr><td>Jumlah test case</td><td>7</td></tr>
+  <tr><td>PASS</td><td>7</td></tr>
+  <tr><td>FAIL</td><td>0</td></tr>
+  <tr><td>Cacat (defect) ditemukan</td><td>0</td></tr>
+</table>
+
+<h3>4.3 Cacat dan Perbaikan</h3>
+<p>Tidak ditemukan cacat pada fungsi <code>compute_split()</code> selama pengujian basis path. Seluruh jalur yang diuji menghasilkan output sesuai ekspektasi: item tidak valid di-skip, key member tidak valid/duplikat difilter, pembagian share merata dengan sisa pembagian terdistribusi benar, pajak/service dialokasikan proporsional, dan total akhir konsisten.</p>
+<p>Karena tidak ada cacat, tidak dilakukan perubahan kode pada fungsi yang diuji. Tidak ada pengujian ulang perbaikan karena tidak ada perbaikan yang diperlukan.</p>
+
+<h3>4.4 Kesimpulan Kualitas Fungsi</h3>
+<p>Fungsi <code>compute_split()</code> memenuhi perilaku yang diharapkan untuk seluruh jalur independen yang teridentifikasi. Logika validasi item/participant, pembagian nominal, dan perakitan hasil menunjukkan perilaku yang konsisten dan aman terhadap input tidak valid (key tidak dikenal, duplikat, item kosong). Kualitas fungsi untuk cakupan basis path yang diuji dinyatakan <strong>baik/lulus</strong>.</p>
+
+</body>
+</html>

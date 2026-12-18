@@ -1,0 +1,96 @@
+{
+  "executedAt": "2026-12-17T11:25:54.744Z",
+  "baseUrl": "http://127.0.0.1/IPPL",
+  "browser": "Google Chrome headless via Playwright",
+  "results": [
+    {
+      "id": "TC-01",
+      "kasus": "Boundary - 1",
+      "nilaiInput": 9998,
+      "expected": {
+        "total": "Rp 99.980.000",
+        "memberTotals": [
+          "Rp 33.326.667",
+          "Rp 33.326.667",
+          "Rp 33.326.666"
+        ]
+      },
+      "actual": {
+        "total": "Rp 99.980.000",
+        "memberTotals": [
+          "Rp 33.326.667",
+          "Rp 33.326.667",
+          "Rp 33.326.666"
+        ],
+        "quantityLabels": [
+          "x9998 · dibagi 3 orang",
+          "x9998 · dibagi 3 orang",
+          "x9998 · dibagi 3 orang"
+        ],
+        "sessionCode": "C6U63PTR",
+        "currentUrl": "http://127.0.0.1/IPPL/result.php?code=C6U63PTR"
+      },
+      "status": "PASS",
+      "screenshots": [
+        "docs/bukti/TC-01_input.png",
+        "docs/bukti/TC-01_hasil.png"
+      ],
+      "pageErrors": [],
+      "initialHttpStatus": 200
+    },
+    {
+      "id": "TC-02",
+      "kasus": "Boundary",
+      "nilaiInput": 9999,
+      "expected": {
+        "total": "Rp 99.990.000",
+        "memberTotals": [
+          "Rp 33.330.000",
+          "Rp 33.330.000",
+          "Rp 33.330.000"
+        ]
+      },
+      "actual": {
+        "total": "Rp 99.990.000",
+        "memberTotals": [
+          "Rp 33.330.000",
+          "Rp 33.330.000",
+          "Rp 33.330.000"
+        ],
+        "quantityLabels": [
+          "x9999 · dibagi 3 orang",
+          "x9999 · dibagi 3 orang",
+          "x9999 · dibagi 3 orang"
+        ],
+        "sessionCode": "PARDKT43",
+        "currentUrl": "http://127.0.0.1/IPPL/result.php?code=PARDKT43"
+      },
+      "status": "PASS",
+      "screenshots": [
+        "docs/bukti/TC-02_input.png",
+        "docs/bukti/TC-02_hasil.png"
+      ],
+      "pageErrors": [],
+      "initialHttpStatus": 200
+    },
+    {
+      "id": "TC-03",
+      "kasus": "Boundary + 1",
+      "nilaiInput": 10000,
+      "expected": {
+        "error": "Jumlah item \"Kopi Susu\" maksimal 9999."
+      },
+      "actual": {
+        "currentUrl": "http://127.0.0.1/IPPL/split.php",
+        "formError": "Periksa kembali Jumlah item \"Kopi Susu\" maksimal 9999."
+      },
+      "status": "PASS",
+      "screenshots": [
+        "docs/bukti/TC-03_input.png",
+        "docs/bukti/TC-03_respons.png"
+      ],
+      "pageErrors": [],
+      "initialHttpStatus": 200
+    }
+  ]
+}

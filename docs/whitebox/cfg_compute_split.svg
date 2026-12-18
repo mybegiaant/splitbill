@@ -1,0 +1,133 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1320" viewBox="0 0 980 1320" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#333" />
+    </marker>
+    <style>
+      .node { fill:#eef6ff; stroke:#2b6cb0; stroke-width:1.5; }
+      .decision { fill:#fff8e6; stroke:#b7791f; stroke-width:1.5; }
+      .term { fill:#e9f9ee; stroke:#2f855a; stroke-width:1.5; }
+      .label { font-size:13px; fill:#1a202c; text-anchor:middle; dominant-baseline:middle; }
+      .small { font-size:11px; fill:#1a202c; text-anchor:middle; dominant-baseline:middle; }
+      .edge { stroke:#333; stroke-width:1.3; fill:none; marker-end:url(#arrow); }
+      .et { font-size:11px; fill:#333; }
+      .title { font-size:18px; font-weight:bold; fill:#1a202c; }
+      .sub { font-size:12px; fill:#4a5568; }
+    </style>
+  </defs>
+  <text x="490" y="28" class="title" text-anchor="middle">Control Flow Graph (CFG) - compute_split()</text>
+  <text x="490" y="48" class="sub" text-anchor="middle">File: includes/functions.php (baris 146-242) | Keputusan: N2, N4, N5, N8, N11, N16</text>
+
+  <rect class="node" x="390" y="70" width="200" height="44" rx="6"/>
+  <text class="label" x="490" y="92">N1: Inisialisasi state</text>
+
+  <polygon class="decision" points="490,140 560,180 490,220 420,180"/>
+  <text class="label" x="490" y="180">N2</text>
+  <text class="small" x="490" y="236">foreach $items?</text>
+
+  <rect class="node" x="390" y="260" width="200" height="44" rx="6"/>
+  <text class="label" x="490" y="274">N3: Ambil data item,</text>
+  <text class="label" x="490" y="290">siapkan participants</text>
+
+  <polygon class="decision" points="490,330 560,370 490,410 420,370"/>
+  <text class="label" x="490" y="370">N4</text>
+  <text class="small" x="490" y="426">foreach member item?</text>
+
+  <polygon class="decision" points="300,430 370,470 300,510 230,470"/>
+  <text class="label" x="300" y="470">N5</text>
+  <text class="small" x="300" y="526">key valid &amp; unik?</text>
+
+  <rect class="node" x="90" y="540" width="180" height="40" rx="6"/>
+  <text class="label" x="180" y="560">N6: Tambah participant</text>
+
+  <rect class="node" x="600" y="450" width="180" height="40" rx="6"/>
+  <text class="label" x="690" y="470">N7: Urutkan participants</text>
+
+  <polygon class="decision" points="690,540 760,580 690,620 620,580"/>
+  <text class="label" x="690" y="580">N8</text>
+  <text class="small" x="690" y="636">Item tidak valid?</text>
+
+  <rect class="node" x="800" y="660" width="140" height="40" rx="6"/>
+  <text class="label" x="870" y="680">N9: continue (skip)</text>
+
+  <rect class="node" x="470" y="660" width="200" height="40" rx="6"/>
+  <text class="label" x="570" y="680">N10: split_even() &amp; siapkan</text>
+
+  <polygon class="decision" points="570,730 640,770 570,810 500,770"/>
+  <text class="label" x="570" y="770">N11</text>
+  <text class="small" x="570" y="826">foreach $shares?</text>
+
+  <rect class="node" x="300" y="810" width="200" height="44" rx="6"/>
+  <text class="label" x="400" y="824">N12: Akumulasi share</text>
+  <text class="label" x="400" y="840">ke anggota</text>
+
+  <rect class="node" x="640" y="830" width="200" height="44" rx="6"/>
+  <text class="label" x="740" y="844">N13: Tambah subtotal &amp;</text>
+  <text class="label" x="740" y="860">simpan processedItems</text>
+
+  <rect class="node" x="120" y="700" width="200" height="44" rx="6"/>
+  <text class="label" x="220" y="714">N14: Hitung pajak &amp;</text>
+  <text class="label" x="220" y="730">biaya layanan</text>
+
+  <rect class="node" x="120" y="790" width="200" height="44" rx="6"/>
+  <text class="label" x="220" y="804">N15: allocate_proportional</text>
+  <text class="label" x="220" y="820">+ init hasil</text>
+
+  <polygon class="decision" points="220,900 290,940 220,980 150,940"/>
+  <text class="label" x="220" y="940">N16</text>
+  <text class="small" x="220" y="996">foreach $members?</text>
+
+  <rect class="node" x="330" y="1000" width="200" height="44" rx="6"/>
+  <text class="label" x="430" y="1014">N17: Hitung total member</text>
+  <text class="label" x="430" y="1030">&amp; append hasil</text>
+
+  <rect class="term" x="120" y="1080" width="200" height="44" rx="22"/>
+  <text class="label" x="220" y="1102">N18: return result</text>
+
+  <line class="edge" x1="490" y1="114" x2="490" y2="140"/>
+  <line class="edge" x1="490" y1="220" x2="490" y2="260"/>
+  <text class="et" x="504" y="242">T</text>
+  <path class="edge" d="M420,180 L220,180 L220,700"/>
+  <text class="et" x="320" y="170">F</text>
+  <line class="edge" x1="490" y1="304" x2="490" y2="330"/>
+  <path class="edge" d="M420,370 L300,370 L300,430"/>
+  <text class="et" x="350" y="360">T</text>
+  <path class="edge" d="M560,370 L690,370 L690,450"/>
+  <text class="et" x="625" y="360">F</text>
+  <path class="edge" d="M230,470 L180,470 L180,540"/>
+  <text class="et" x="200" y="460">T</text>
+  <path class="edge" d="M370,470 L410,470 L410,350 L420,350"/>
+  <text class="et" x="392" y="458">F</text>
+  <path class="edge" d="M180,580 L180,610 L450,610 L450,400 L460,400"/>
+  <line class="edge" x1="690" y1="490" x2="690" y2="540"/>
+  <path class="edge" d="M760,580 L870,580 L870,660"/>
+  <text class="et" x="815" y="570">T (invalid)</text>
+  <path class="edge" d="M620,580 L570,580 L570,660"/>
+  <text class="et" x="585" y="570">F (valid)</text>
+  <path class="edge" d="M940,680 L960,680 L960,150 L560,150 L560,180"/>
+  <line class="edge" x1="570" y1="700" x2="570" y2="730"/>
+  <path class="edge" d="M500,770 L400,770 L400,810"/>
+  <text class="et" x="445" y="760">T</text>
+  <path class="edge" d="M640,770 L740,770 L740,830"/>
+  <text class="et" x="695" y="760">F</text>
+  <path class="edge" d="M400,854 L400,890 L545,890 L545,800 L555,800"/>
+  <path class="edge" d="M840,852 L960,852 L960,150 L560,150"/>
+  <line class="edge" x1="220" y1="744" x2="220" y2="790"/>
+  <line class="edge" x1="220" y1="834" x2="220" y2="900"/>
+  <path class="edge" d="M290,940 L430,940 L430,1000"/>
+  <text class="et" x="360" y="930">T</text>
+  <line class="edge" x1="220" y1="980" x2="220" y2="1080"/>
+  <text class="et" x="232" y="1035">F</text>
+  <path class="edge" d="M430,1044 L430,1070 L560,1070 L560,920 L290,920"/>
+
+  <rect x="700" y="980" width="250" height="150" rx="6" fill="#fafafa" stroke="#ccc"/>
+  <text x="825" y="1002" class="label" style="font-weight:bold;">Legenda</text>
+  <rect class="node" x="715" y="1015" width="30" height="16" rx="3"/>
+  <text x="755" y="1027" class="small" text-anchor="start" dominant-baseline="middle">Proses</text>
+  <polygon class="decision" points="730,1050 745,1060 730,1070 715,1060"/>
+  <text x="755" y="1062" class="small" text-anchor="start" dominant-baseline="middle">Keputusan (predicate)</text>
+  <rect class="term" x="715" y="1080" width="30" height="16" rx="8"/>
+  <text x="755" y="1090" class="small" text-anchor="start" dominant-baseline="middle">Terminal (return)</text>
+  <line class="edge" x1="715" y1="1112" x2="745" y2="1112"/>
+  <text x="755" y="1114" class="small" text-anchor="start" dominant-baseline="middle">Alur eksekusi</text>
+</svg>

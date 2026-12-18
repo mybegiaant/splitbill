@@ -248,3 +248,23 @@ Untuk membuat ulang PDF dari sumber HTML-nya:
 cd tests
 node generate_report_pdf.js
 ```
+
+---
+
+## 12. Pengujian White Box (Basis Path Testing) - UAS
+
+Dokumentasi pengujian white box tersedia di:
+- `docs/whitebox/Laporan_UAS_WhiteBox_SplitBill.pdf` - laporan UAS (BAB 1-4).
+- `docs/whitebox/cfg_compute_split.svg` - diagram Control Flow Graph (CFG).
+- `docs/whitebox/hasil_eksekusi_whitebox.json` - hasil eksekusi test case (JSON).
+- `docs/whitebox/bukti_eksekusi.pdf` / `.html` / `bukti_eksekusi_output.txt` - bukti eksekusi.
+- `docs/whitebox/Lampiran_Sesi_Chat_LLM.pdf` - lampiran sesi chat LLM (kronologis).
+- `tests/whitebox_basis_path_test.php` - skrip pengujian basis path.
+
+Fungsi diuji: `compute_split()` (`includes/functions.php` baris 146-242).
+Ringkasan: V(G)=E-N+2P=23-18+2=7 (validasi D+1=6+1=7), 7 jalur independen (P1-P7), 7 test case PASS, 0 FAIL, 0 cacat.
+
+Jalankan ulang:
+```bash
+php tests/whitebox_basis_path_test.php
+```
